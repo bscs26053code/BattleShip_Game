@@ -306,3 +306,26 @@ void placeFleetmanually(char mainGrids[SIZE][SIZE], char fireGrid[SIZE][SIZE], S
 		}
 	}
 }
+// B part function 3
+void placeFleetRandomly(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]) {
+	for (int i = 0;i < num_ships;i++) {
+		bool place = false;
+
+		while (!place) {
+			int rows = rand() % SIZE;
+			int col = rand() % SIZE;
+			char dir;
+
+			if (rand() % 2 == 0)
+				dir = 'H';
+			else
+				dir = 'V';
+
+
+			if (canPlace(mainGrids, rows, col, fleet[i].length, dir)) {
+				placeShip(mainGrids, fleet[i], rows, col, dir);
+				place = true;
+			}// if ship doesn't fit , while loop picks again the ship placement and then tries to place the ship
+		}
+	}
+}
