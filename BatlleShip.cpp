@@ -329,3 +329,61 @@ void placeFleetRandomly(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]) {
 		}
 	}
 }
+// c part of function 3
+void clearGrid(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]) {
+	for (int i = 0;i < SIZE;i++)
+		for (int j = 0;j < SIZE;j++)
+			mainGrids[i][j] = '~';			// clear all the grid entries again to water mark
+	createFleet(fleet);
+}
+bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filename) {
+	ifstream file(filename);
+	if (!file) {
+		cout << "FILE is not opened YET!!! " << endl;
+		return false;
+	}
+	for (int i = 0;i < num_ships;i++) {
+		char shipLet;
+		char row, direction;
+		int colnum;
+
+		file >> shipLet >> row >> colnum >> direction;
+		if (file.fail()) {
+			cout << "Line " << i + 1 << " expected: missing or wrong format" << endl;
+			clearGrid(mainGrids, fleet);
+			file.close();
+			return false;
+		}
+		shipLet = makeCapital(shipLet);
+		row = makeCapital(row);
+		direction = makeCapital(direction);
+
+		if (shipLet != fleet[i].letter) {
+			cout << "Line " << i + 1 << " expected: missing or wrong row LETTER " << endl;
+			clearGrid(mainGrids, fleet);
+			file.close();
+			return false;
+		}
+		if (colnum < 1 || colnum>10 || row > 'J' || row < 'A' || (direction != 'H' && direction != 'V')) {
+			cout << "Line " << i + 1 << "wrong row/column/direction!!!" << endl;
+			clearGrid(mainGrids, fleet);
+			file.close();
+			return false;
+		}
+		int rownum = row - 'A';
+		int col = colnum - 1;
+
+		if (canPlace(mainGrids, rownum, col, fleet[i].length, direction)) {
+			placeShip(mainGrids, fleet[i], rownum, col, direction);
+		}
+		else {
+			cout << "Line " << i + 1 << fleet[i].name << " goes outside the grid!!!" << endl;
+			clearGrid(mainGrids, fleet);
+			file.close();
+			return 0;
+		}
+	}
+
+	file.close();
+	return true;
+}
