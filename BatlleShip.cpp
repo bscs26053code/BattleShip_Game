@@ -24,12 +24,24 @@ void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE]);
 //point 2 
 void createFleet(Ship fleet[num_ships]);
 void displayFleet(Ship fleet[num_ships]);
+//point 3 (	A part)
+bool canPlace(char mainGrids[SIZE][SIZE], int rows, int col, int length, char dir);
+void placeShip(char mainGrids[SIZE][SIZE], Ship& ship, int rows, int col, char dir);
+void placeFleetmanually(char mainGrids[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]);
+//point 3 (B part)
+void placeFleetRandomly(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]);
+//point 3( C part)
+void clearGrid(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]);
+bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filename);
+
 
 int main()
 {
+	srand(time(0));
+
 	char mainGrid[SIZE][SIZE];
 	char fireGrid[SIZE][SIZE];
-
+	Ship fleet[num_ships];
 	for (int i = 0; i < SIZE; i++)
 	{
 		for (int j = 0; j < SIZE; j++)
@@ -39,6 +51,46 @@ int main()
 		}
 	}
 	createFleet(fleet);
+
+	int choice = 0;
+	bool place = false;
+	while (!place) {
+		cout << "How do you want to place ships !! " << endl;
+		cout << "1. Manually " << endl;
+		cout << "2. Randomly " << endl;
+		cout << "3.Load from File" << endl;
+		cout << "Enter choice: ";
+		cin >> choice;
+
+		if (cin.fail()) {
+			cin.clear();
+			cin.ignore(1000, '\n');
+			cout << "INVALID choice . enter 1 or 2" << endl;
+			continue;
+		}
+
+		if (choice == 1) {
+			placeFleetmanually(mainGrid, fireGrid, fleet);
+			place = true;
+		}
+		if (choice == 2) {
+			placeFleetRandomly(mainGrid, fleet);
+			place = true;
+		}
+
+		if (choice == 3) {
+			if (loadFleet(mainGrid, fleet, "fleet.txt"))
+				place = true;
+			else
+				cout << "Loading failed.TRY again!!!" << endl;
+		}
+		else {
+			cout << "PLease enter 1,2,3" << endl;
+		}
+
+	}
+
+	cout << "All ships placed succesfully " << endl;
 	displayGrids(mainGrid, fireGrid);
 	displayFleet(fleet);
 	return 0;
@@ -171,4 +223,86 @@ void displayFleet(Ship fleet[num_ships]) {
 		cout << "    " << left << setw(12) << fleet[i].name << setw(8) << fleet[i].letter << setw(8) << fleet[i].length << fleet[i].hits << endl;
 	}
 	cout << right;
+}
+// Function 3 : Ship Placement with validation 
+bool canPlace(char mainGrids[SIZE][SIZE], int rows, int col, int length, char dir) {
+	for (int i = 0;i < length;i++) {
+		int r = rows;
+		int c = col;
+
+		if (dir == 'H')
+			c = col + i;	 // going right
+
+		else
+			r = rows + i;	// going down
+
+		if (r >= SIZE || c >= SIZE)			//checks wether it is inside the box
+			return false;
+
+		if (mainGrids[r][c] != '~')			//checks box is empty
+			return false;
+	}
+	return true;
+}
+void placeShip(char mainGrids[SIZE][SIZE], Ship& ship, int rows, int col, char dir) {
+	for (int i = 0;i < ship.length;i++) {
+		int r = rows;
+		int c = col;
+
+		if (dir == 'H')
+			c = col + i;
+		else
+			r = rows + i;
+
+		mainGrids[r][c] = ship.letter; // draws letter on the gird , prevous ~(water mark) removes and the ship letter shows on the grid
+		ship.rows[i] = r;  // remember the row and col , updates the previous row and col as we use &(by refernce) struct to update the struct
+		ship.cols[i] = c;
+	}
+}
+void placeFleetmanually(char mainGrids[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]) {
+	for (int i = 0;i < num_ships;i++) {
+		bool place = false;
+		while (!place) {
+			displayGrids(mainGrids, fireGrid);
+			cout << "Place your " << fleet[i].name << " (" << fleet[i].length << " boxes \n";
+			char rowlet;int colnum;char direction;
+			cout << "Enter Row Letter (A to J): ";cin >> rowlet;
+			cout << "Enter Column Number (1 to 10): ";cin >> colnum;
+			cout << "Enter Direction (H or V): ";cin >> direction;
+
+			if (cin.fail()) {
+				cin.clear();
+				cin.ignore(1000, '\n');
+				cout << "INVALID !!!, try again..\n ";
+				continue;
+			}
+
+			rowlet = makeCapital(rowlet);	// small letter converts into capital
+			direction = makeCapital(direction);		// same on this side 
+
+			if (rowlet < 'A' || rowlet>'J') {
+				cout << "Rows must be in between of A to J .... TRY AGAIN!!" << endl;
+				continue;
+			}
+			if (colnum < 1 || colnum>10) {
+				cout << "Coulmn number must be between of 1 to 10...TRY AGAIN!!" << endl;
+				continue;
+			}
+			if (direction != 'H' && direction != 'V') {
+				cout << "Direction is INVALIDD!!! TRY AGAIN" << endl;
+				continue;
+			}
+
+			int row = rowlet - 'A';		// converting screen numbers to index numberws or arrays
+			int col = colnum - 1;
+
+			if (canPlace(mainGrids, row, col, fleet[i].length, direction)) {
+				placeShip(mainGrids, fleet[i], row, col, direction);
+				place = true;
+			}
+			else {
+				cout << "it goes into other ship or INVALID placement" << endl;
+			}
+		}
+	}
 }
