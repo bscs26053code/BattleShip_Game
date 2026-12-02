@@ -4,10 +4,13 @@
 #include<cstdlib>
 #include<ctime>
 #include<fstream>
+#include<cctype>
+
 using namespace std;
 
 const int SIZE = 10;
 const int num_ships = 5;
+
 struct Ship {
 	string name;
 	char letter;
@@ -16,6 +19,8 @@ struct Ship {
 	int cols[5];
 	int hits;
 };
+
+enum ShotResult{ INVALID = -2, REPEATED = -1, MISS = 0, HIT = 1, SUNK = 2};
 // extra functions
 char makeCapital(char ch);
 //PHASE 1
@@ -34,7 +39,13 @@ void placeFleetRandomly(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]);
 void clearGrid(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]);
 bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filename);
 
+// POINT 4:   FIRE 
+int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r, int c, int& shipIndex);
+bool coordinate(string input, int& row, int& col);
+void showResult(int result, Ship fleet[], int shipIndex);
+void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[]);
 
+// 
 int main()
 {
 	srand(time(0));
@@ -65,34 +76,43 @@ int main()
 		if (cin.fail()) {
 			cin.clear();
 			cin.ignore(1000, '\n');
-			cout << "INVALID choice . enter 1 or 2" << endl;
+			cout << "Invalid Choice!" << endl;
 			continue;
 		}
-
-		if (choice == 1) {
+		
+		if (choice == 1) 
+		{
 			placeFleetmanually(mainGrid, fireGrid, fleet);
 			place = true;
 		}
-		if (choice == 2) {
+		else if (choice == 2) 
+		{
 			placeFleetRandomly(mainGrid, fleet);
 			place = true;
 		}
-
-		if (choice == 3) {
+		else if (choice == 3) 
+		{
 			if (loadFleet(mainGrid, fleet, "fleet.txt"))
 				place = true;
 			else
-				cout << "Loading failed.TRY again!!!" << endl;
+				cout << "Try Again!" << endl;
 		}
-		else {
-			cout << "PLease enter 1,2,3" << endl;
+		else 
+		{
+			cout << "Please enter 1,2,3" << endl;
 		}
-
 	}
 
 	cout << "All ships placed succesfully " << endl;
+	for (int i = 0; i < 10; i++)
+	{
+		displayGrids(mainGrid, fireGrid);
+		playerFire(mainGrid, fireGrid, fleet);
+	}
 	displayGrids(mainGrid, fireGrid);
 	displayFleet(fleet);
+
+
 	return 0;
 }
 
@@ -342,6 +362,7 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 		cout << "FILE is not opened YET!!! " << endl;
 		return false;
 	}
+
 	for (int i = 0;i < num_ships;i++) {
 		char shipLet;
 		char row, direction;
@@ -349,7 +370,7 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 
 		file >> shipLet >> row >> colnum >> direction;
 		if (file.fail()) {
-			cout << "Line " << i + 1 << " expected: missing or wrong format" << endl;
+			cout << "Line " << i + 1 << "Wrong Format!" << endl;
 			clearGrid(mainGrids, fleet);
 			file.close();
 			return false;
@@ -359,13 +380,13 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 		direction = makeCapital(direction);
 
 		if (shipLet != fleet[i].letter) {
-			cout << "Line " << i + 1 << " expected: missing or wrong row LETTER " << endl;
+			cout << "Line " << i + 1 << "You entered wrong row letter! " << endl;
 			clearGrid(mainGrids, fleet);
 			file.close();
 			return false;
 		}
 		if (colnum < 1 || colnum>10 || row > 'J' || row < 'A' || (direction != 'H' && direction != 'V')) {
-			cout << "Line " << i + 1 << "wrong row/column/direction!!!" << endl;
+			cout << "Line: " << i + 1 << "wrong row/column/direction!" << endl;
 			clearGrid(mainGrids, fleet);
 			file.close();
 			return false;
@@ -377,13 +398,120 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 			placeShip(mainGrids, fleet[i], rownum, col, direction);
 		}
 		else {
-			cout << "Line " << i + 1 << fleet[i].name << " goes outside the grid!!!" << endl;
+			cout << "Line: " << i + 1 << fleet[i].name << " goes outside the grid or overlaps" << endl;
 			clearGrid(mainGrids, fleet);
 			file.close();
-			return 0;
+			return false;
 		}
 	}
 
 	file.close();
 	return true;
+}
+
+//point 4: fire shot 
+int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r, int c, int& shipIndex)
+{
+	shipIndex = -1;
+	if (r < 0 || r >= SIZE || c < 0 || c >= SIZE)
+		return INVALID;
+	
+	if (shots[r][c] != '~')
+		return REPEATED;
+	if (board[r][c] == '~')
+	{
+		shots[r][c] = 'O';
+		board[r][c] = 'O';
+		return MISS;
+	}
+	//hit: 
+	for (int i = 0; i < num_ships; i++)
+	{
+		for (int j = 0; j < fleet[i].length; j++)
+		{
+			if (fleet[i].rows[j] == r && fleet[i].cols[j] == c)
+			{
+				shipIndex = i;
+				fleet[i].hits++;
+				break;
+			}
+		}
+	}
+	shots[r][c] = 'X';
+	board[r][c] = 'X';
+	if (shipIndex != -1 && fleet[shipIndex].hits == fleet[shipIndex].length)
+		return SUNK;
+	return HIT;
+}
+
+// Converts input like B7 or j10 into row/col
+bool coordinate(string input, int& row, int& col)
+{
+	if (input.length() < 2 || input.length() > 3)
+		return false;
+
+	char letter = makeCapital(input[0]);
+	if (letter < 'A' || letter >= 'A' + SIZE)
+		return false;
+
+	int number;
+	if (input.length() == 2)
+	{
+		if (!isdigit(input[1]))
+			return false;
+		number = input[1] - '0';
+	}
+	else
+	{
+		if (!isdigit(input[1]) || !isdigit(input[2]))
+			return false;
+		number = (input[1] - '0') * 10 + (input[2] - '0');
+	}
+
+	if (number < 1 || number > SIZE)
+		return false;
+
+	row = letter - 'A';
+	col = number - 1;
+	return true;
+}
+
+// Prints the message for a shot result
+void showResult(int result, Ship fleet[], int shipIndex)
+{
+	switch (result)
+	{
+	case INVALID:  cout << "Invalid coordinates!" << endl; break;
+	case REPEATED: cout << "Already fired at this position!" << endl; break;
+	case MISS:     cout << "MISS!" << endl; break;
+	case HIT:      cout << "HIT!" << endl; break;
+	case SUNK:     cout << "HIT! " << fleet[shipIndex].name << " has been sunk!" << endl; break;
+	}
+}
+
+
+void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
+{
+	string input;
+	int r, c, shipIndex, result;
+
+	while (true)
+	{
+		cout << "Enter coordinate to fire: ";
+		cin >> input;
+
+		if (!coordinate(input, r, c))
+		{
+			cout << "Invalid coordinate! Use A-J and 1-10." << endl;
+			continue;
+		}
+
+		result = fireShot(board, shots, fleet, r, c, shipIndex);
+		showResult(result, fleet, shipIndex);
+
+		if (result == REPEATED)
+			continue;
+
+		break;
+	}
 }
