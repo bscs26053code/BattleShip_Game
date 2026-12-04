@@ -43,9 +43,14 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r, int c, int& shipIndex);
 bool coordinate(string input, int& row, int& col);
 void showResult(int result, Ship fleet[], int shipIndex);
+// for one player turn 
 void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[]);
 
-// 
+// point 5: sunk detection
+int findShip(Ship fleet[], int r, int c);
+bool sunkShip(const Ship& ship);
+bool allSunk(Ship fleet[]);
+
 int main()
 {
 	srand(time(0));
@@ -444,7 +449,6 @@ int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r
 	return HIT;
 }
 
-// Converts input like B7 or j10 into row/col
 bool coordinate(string input, int& row, int& col)
 {
 	if (input.length() < 2 || input.length() > 3)
@@ -476,7 +480,6 @@ bool coordinate(string input, int& row, int& col)
 	return true;
 }
 
-// Prints the message for a shot result
 void showResult(int result, Ship fleet[], int shipIndex)
 {
 	switch (result)
@@ -514,4 +517,33 @@ void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 
 		break;
 	}
+}
+
+// point 5 funtions: 
+int findShip(Ship fleet[], int r, int c)
+{
+	for (int i = 0; i < num_ships; i++)
+	{
+		for (int j = 0; j < fleet[i].length; j++)
+		{
+			if (fleet[i].rows[j] == r && fleet[i].cols[j] == c)
+				return i;
+		}
+	}
+	return -1;
+}
+
+bool sunkShip(const Ship& ship)
+{
+	return ship.hits == ship.length;
+}
+
+bool allSunk(Ship fleet[])
+{
+	for (int i = 0; i < num_ships;i++)
+	{
+		if (!sunkShip(fleet[i]))
+			return false;
+	}
+	return true;
 }
