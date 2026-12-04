@@ -41,7 +41,6 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 
 // POINT 4:   FIRE 
 int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r, int c, int& shipIndex);
-bool coordinate(string input, int& row, int& col);
 void showResult(int result, Ship fleet[], int shipIndex);
 // for one player turn 
 void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[]);
@@ -420,7 +419,7 @@ int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r
 	shipIndex = -1;
 	if (r < 0 || r >= SIZE || c < 0 || c >= SIZE)
 		return INVALID;
-	
+
 	if (shots[r][c] != '~')
 		return REPEATED;
 	if (board[r][c] == '~')
@@ -449,37 +448,6 @@ int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r
 	return HIT;
 }
 
-bool coordinate(string input, int& row, int& col)
-{
-	if (input.length() < 2 || input.length() > 3)
-		return false;
-
-	char letter = makeCapital(input[0]);
-	if (letter < 'A' || letter >= 'A' + SIZE)
-		return false;
-
-	int number;
-	if (input.length() == 2)
-	{
-		if (!isdigit(input[1]))
-			return false;
-		number = input[1] - '0';
-	}
-	else
-	{
-		if (!isdigit(input[1]) || !isdigit(input[2]))
-			return false;
-		number = (input[1] - '0') * 10 + (input[2] - '0');
-	}
-
-	if (number < 1 || number > SIZE)
-		return false;
-
-	row = letter - 'A';
-	col = number - 1;
-	return true;
-}
-
 void showResult(int result, Ship fleet[], int shipIndex)
 {
 	switch (result)
@@ -495,19 +463,41 @@ void showResult(int result, Ship fleet[], int shipIndex)
 
 void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 {
-	string input;
-	int r, c, shipIndex, result;
+	int shipIndex, result;
 
 	while (true)
 	{
-		cout << "Enter coordinate to fire: ";
-		cin >> input;
+		char rowlet;
+		int colnum;
 
 		if (!coordinate(input, r, c))
 		{
 			cout << "Invalid coordinate! Use A-J and 1-10." << endl;
+		cout << "Enter Row Letter (A to J): ";
+		cin >> rowlet;
+		cout << "Enter Column Number (1 to 10): ";
+		cin >> colnum;
+
+		if (cin.fail()) {
+			cin.clear();
+			cin.ignore(1000, '\n');
+			cout << "INVALID! try again.n";
 			continue;
 		}
+
+		rowlet = makeCapital(rowlet);
+
+		if (rowlet < 'A' || rowlet > 'J') {
+			cout << "Try Again! Rows must be between A to J." << endl;
+			continue;
+		}
+		if (colnum < 1 || colnum > 10) {
+			cout << "Try Again! Column number must be between 1 to 10" << endl;
+			continue;
+		}
+
+		int r = rowlet - 'A';  
+		int c = colnum - 1;      
 
 		result = fireShot(board, shots, fleet, r, c, shipIndex);
 		showResult(result, fleet, shipIndex);
