@@ -50,25 +50,37 @@ int findShip(Ship fleet[], int r, int c);
 bool sunkShip(const Ship& ship);
 bool allSunk(Ship fleet[]);
 
+//PHASE 2
+//point 6 
+void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]);
+
 int main()
 {
 	srand(time(0));
-
+	//player1(irha)
 	char mainGrid[SIZE][SIZE];
 	char fireGrid[SIZE][SIZE];
 	Ship fleet[num_ships];
+
+	//player computer
+	char compMainGrid[SIZE][SIZE];
+	char compFireGrid[SIZE][SIZE];
+	Ship compFleet[num_ships];
 	for (int i = 0; i < SIZE; i++)
 	{
 		for (int j = 0; j < SIZE; j++)
 		{
 			mainGrid[i][j] = '~';
 			fireGrid[i][j] = '~';
+			compMainGrid[i][j] = '~';
+			compFireGrid[i][j] = '~';
 		}
 	}
 	createFleet(fleet);
-
+	createFleet(compFleet);
 	int choice = 0;
 	bool place = false;
+	//player 1 (irha)	MENU
 	while (!place) {
 		cout << "How do you want to place ships !! " << endl;
 		cout << "1. Manually " << endl;
@@ -106,16 +118,21 @@ int main()
 			cout << "Please enter 1,2,3" << endl;
 		}
 	}
-
+		// COMPUTER placefleet which stays hidden
+	placeComputerFleet(compMainGrid, compFleet);
 	cout << "All ships placed succesfully " << endl;
-	for (int i = 0; i < 10; i++)
+	cout << "The computer has placed its fleet. Start firing!!!" << endl;
+
+	for (int i = 0; i < 10; i++) // fire at computer
 	{
 		displayGrids(mainGrid, fireGrid);
 		playerFire(mainGrid, fireGrid, fleet);
 	}
-	displayGrids(mainGrid, fireGrid);
-	displayFleet(fleet);
 
+	// reveal the computer's fleet at the end
+	cout << "\nComputer's fleet:\n";
+	displayGrids(compMainGrid, fireGrid);
+	displayFleet(compFleet);
 
 	return 0;
 }
@@ -447,7 +464,6 @@ int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r
 		return SUNK;
 	return HIT;
 }
-
 void showResult(int result, Ship fleet[], int shipIndex)
 {
 	switch (result)
@@ -459,20 +475,16 @@ void showResult(int result, Ship fleet[], int shipIndex)
 	case SUNK:     cout << "HIT! " << fleet[shipIndex].name << " has been sunk!" << endl; break;
 	}
 }
-
-
 void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 {
-	int shipIndex, result;
+	int shipIndex = -1;
+	int result = 0;
 
 	while (true)
 	{
 		char rowlet;
 		int colnum;
 
-		if (!coordinate(input, r, c))
-		{
-			cout << "Invalid coordinate! Use A-J and 1-10." << endl;
 		cout << "Enter Row Letter (A to J): ";
 		cin >> rowlet;
 		cout << "Enter Column Number (1 to 10): ";
@@ -481,59 +493,60 @@ void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 		if (cin.fail()) {
 			cin.clear();
 			cin.ignore(1000, '\n');
-			cout << "INVALID! try again.n";
+			cout << "INVALID! try again.\n";
 			continue;
 		}
 
 		rowlet = makeCapital(rowlet);
 
 		if (rowlet < 'A' || rowlet > 'J') {
-			cout << "Try Again! Rows must be between A to J." << endl;
+			cout << "Try Again! Rows must be between A to J.\n";
 			continue;
 		}
 		if (colnum < 1 || colnum > 10) {
-			cout << "Try Again! Column number must be between 1 to 10" << endl;
+			cout << "Try Again! Column number must be between 1 to 10\n";
 			continue;
 		}
 
-		int r = rowlet - 'A';  
-		int c = colnum - 1;      
+		int r = rowlet - 'A';
+		int c = colnum - 1;
 
 		result = fireShot(board, shots, fleet, r, c, shipIndex);
 		showResult(result, fleet, shipIndex);
 
 		if (result == REPEATED)
-			continue;
+			continue;     // same cell again: ask once more, turn not used
 
-		break;
+		break;            // a real shot was fired, so the turn is over
 	}
 }
 
 // point 5 funtions: 
-int findShip(Ship fleet[], int r, int c)
-{
-	for (int i = 0; i < num_ships; i++)
-	{
-		for (int j = 0; j < fleet[i].length; j++)
+int findShip(Ship fleet[], int r, int c) {
+		for (int i = 0; i < num_ships; i++)
 		{
-			if (fleet[i].rows[j] == r && fleet[i].cols[j] == c)
-				return i;
+			for (int j = 0; j < fleet[i].length; j++)
+			{
+				if (fleet[i].rows[j] == r && fleet[i].cols[j] == c)
+					return i;
+			}
 		}
+		return -1;
 	}
-	return -1;
-}
-
-bool sunkShip(const Ship& ship)
-{
-	return ship.hits == ship.length;
-}
-
-bool allSunk(Ship fleet[])
-{
-	for (int i = 0; i < num_ships;i++)
-	{
-		if (!sunkShip(fleet[i]))
-			return false;
+bool sunkShip(const Ship & ship){
+		return ship.hits == ship.length;
 	}
-	return true;
+bool allSunk(Ship fleet[]){
+		for (int i = 0; i < num_ships;i++)
+		{
+			if (!sunkShip(fleet[i]))
+				return false;
+		}
+		return true;
+	}
+
+// Point 6: computer places its 5 ships randomly, hidden from the player
+void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]) {
+	clearGrid(compGrid, compFleet);				// empty board, fresh ships
+	placeFleetRandomly(compGrid, compFleet);	// random valid placement
 }
