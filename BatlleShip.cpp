@@ -20,6 +20,21 @@ struct Ship {
 	int hits;
 };
 
+// struct of computer (e.g fahad)
+struct Computer
+{
+	bool target;
+	int first_row;
+	int last_row;
+	int first_col;
+	int last_col;
+	int direction;
+	int direction_row;
+	int direction_col;
+	bool reversed;
+	int adjacentTarget;
+};
+
 enum ShotResult{ INVALID = -2, REPEATED = -1, MISS = 0, HIT = 1, SUNK = 2};
 // extra functions
 char makeCapital(char ch);
@@ -53,6 +68,12 @@ bool allSunk(Ship fleet[]);
 //PHASE 2
 //point 6 
 void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]);
+
+//point 7
+void compHuntShot(char  shots[SIZE][SIZE], int& r, int& c);
+void compMemory(Computer& memory);
+bool targetStatus(char shots[SIZE][SIZE], int r, int c);
+bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c);
 
 int main()
 {
@@ -126,7 +147,7 @@ int main()
 	for (int i = 0; i < 10; i++) // fire at computer
 	{
 		displayGrids(mainGrid, fireGrid);
-		playerFire(mainGrid, fireGrid, fleet);
+		playerFire(compMainGrid, fireGrid, compFleet);
 	}
 
 	// reveal the computer's fleet at the end
@@ -550,3 +571,64 @@ void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]) {
 	clearGrid(compGrid, compFleet);				// empty board, fresh ships
 	placeFleetRandomly(compGrid, compFleet);	// random valid placement
 }
+
+// point 7
+void compHuntShot(char  shots[SIZE][SIZE], int& r, int& c)
+{
+	do
+	{
+		r = rand() % SIZE;
+		c = rand() % SIZE;
+	} while (shots[r][c] != '~');
+}
+//stores the memory 
+void compMemory(Computer& memory)
+{
+	memory.target = false;
+	memory.first_row = -1;
+	memory.first_col = -1;
+	memory.last_row = -1;
+	memory.last_col = -1;
+	memory.direction = -1;
+	memory.direction_row = 0;
+	memory.direction_col = 0;
+	memory.reversed = false;
+	memory.adjacentTarget = 0;
+}
+bool targetStatus(char shots[SIZE][SIZE], int r, int c)
+{
+	if (r < 0 || r >= SIZE || c < 0 || c >= SIZE)
+		return false;
+
+	if (shots[r][c] != '~')
+		return false;
+
+	return true;
+}
+
+bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
+{
+	int stepRow[4] = { -1, 1, 0, 0 };    // up, down, left, right
+	int stepCol[4] = { 0, 0, -1, 1 };
+
+	while (memory.adjacentTarget < 4)
+	{
+		int i = memory.adjacentTarget;
+		memory.adjacentTarget++;
+
+		int nr = memory.first_row + stepRow[i];
+		int nc = memory.first_col + stepCol[i];
+
+		if (targetStatus(shots, nr, nc))
+		{
+			r = nr;
+			c = nc;
+			memory.direction_row = stepRow[i];   // remember which way we are trying
+			memory.direction_col = stepCol[i];
+			return true;
+		}
+	}
+	return false;       // will return false if no neighbour left
+
+}
+

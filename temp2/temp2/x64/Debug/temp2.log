@@ -1,0 +1,3 @@
+﻿  BatlleShip.cpp
+C:\Users\DELL\Desktop\battleship_clone folder\BattleShip_Game\BatlleShip.cpp(82,12): warning C4244: 'argument': conversion from 'time_t' to 'unsigned int', possible loss of data
+  temp2.vcxproj -> C:\Users\DELL\Desktop\battleship_clone folder\BattleShip_Game\temp2\x64\Debug\temp2.exe
