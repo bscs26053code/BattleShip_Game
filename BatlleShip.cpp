@@ -40,6 +40,14 @@ const string SaveFile = "savegame.txt";
 enum ShotResult{ INVALID = -2, REPEATED = -1, MISS = 0, HIT = 1, SUNK = 2};
 // extra functions
 char makeCapital(char ch);
+bool readCell(string text, int& row, int& col);
+string readLine(string prompt);
+bool textToNumber(string text, int& number);
+
+
+// Shows the question and reads the whole line the player types
+string readLine(string prompt);
+
 //PHASE 1
 //point 1 
 void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE]);
@@ -137,14 +145,12 @@ int main()
 		cout << "2. Place ships randomly" << endl;
 		cout << "3. Load ships from fleet.txt" << endl;
 		cout << "4. Load saved game" << endl;
-		cout << "Enter choice: ";
-		cin >> choice;
 
-		if (cin.fail()) {
-			cin.clear();
-			cin.ignore(1000, '\n');
+		string text = readLine("Enter choice: ");
+		if (!textToNumber(text, choice))
+		{
 			cout << "Invalid Choice!" << endl;
-			continue;
+			continue;		// show the menu again
 		}
 		
 		if (choice == 1) 
@@ -196,10 +202,7 @@ int main()
 		{
 			displayGrids(mainGrid, fireGrid);
 
-			cout << "Save and quit? (y = save, n = keep playing): ";
-			string answer;
-			cin >> answer;
-			cin.ignore(1000, '\n');
+			string answer = readLine("Save and quit? (y/n): ");
 
 			if (answer == "y" || answer == "Y")
 			{
@@ -251,12 +254,63 @@ int main()
 	return 0;
 }
 
-
+// extra functions definition
 char makeCapital(char ch)
 {
 	if (ch >= 'a' && ch <= 'z')
 		ch = ch - 'a' + 'A';
 	return ch;
+}
+string readLine(string prompt){// reads the whole line as form of text where user types anything
+	string line;
+	cout << prompt;
+	getline(cin, line);
+	return line;
+}
+bool textToNumber(string text, int& number){ // Returns false if the text is empty or has anything that is not a digit.
+	if (text.length() == 0) {
+		return false;
+	}
+	number = 0;
+	for (int i = 0; i < text.length(); i++)
+	{
+		if (text[i] < '0' || text[i] > '9') {
+			return false;
+		}
+
+		number = number * 10 + (text[i] - '0');
+	}
+	return true;
+}
+bool readCell(string text, int& row, int& col){ // Gives back the row and column (0 to 9). Returns false if the cell is wrong.
+	
+	string cleaned = "";   // remove spaces and make the letter capital
+	for (int i = 0; i < text.length(); i++)
+	{
+		if (text[i] != ' ')
+			cleaned = cleaned + makeCapital(text[i]);
+	}
+
+	if (cleaned.length() < 2)
+		return false;
+
+	char letter = cleaned[0];	// the letter must be A to J
+	
+	if (letter < 'A' || letter > 'J')
+		return false;
+
+	string numberPart = cleaned.substr(1);// the rest must be a number from 1 to 10
+
+	int number = 0;
+	if (textToNumber(numberPart, number) == false)
+		return false;
+
+	if (number < 1 || number > 10)
+		return false;
+
+	row = letter - 'A';		// A becomes 0, B becomes 1...
+	col = number - 1;		// 1 becomes 0, 10 becomes 9
+	return true;
 }
 
 // Function 1: Displaying Grids 
@@ -596,35 +650,16 @@ int playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 
 	while (true)
 	{
-		char rowlet;
-		int colnum;
 
-		cout << "Enter Row Letter (A to J): ";
-		cin >> rowlet;
-		cout << "Enter Column Number (1 to 10): ";
-		cin >> colnum;
+		//ask player and read wholeline
+		string text = readLine("Enter cell to fire at (like b7) : ");
 
-		if (cin.fail()) {
-			cin.clear();
-			cin.ignore(1000, '\n');
-			cout << "INVALID! try again.\n";
-			continue;
+		int r = 0;
+		int c = 0; //check the text and get the row and col
+		if (!readCell(text, r, c)) {
+			cout << "Invalid cell. Use A-J and 1-10, e.g. B7.\n";
+			continue;	
 		}
-
-		rowlet = makeCapital(rowlet);
-
-		if (rowlet < 'A' || rowlet > 'J') {
-			cout << "Try Again! Rows must be between A to J.\n";
-			continue;
-		}
-		if (colnum < 1 || colnum > 10) {
-			cout << "Try Again! Column number must be between 1 to 10\n";
-			continue;
-		}
-
-		int r = rowlet - 'A';
-		int c = colnum - 1;
-
 		result = fireShot(board, shots, fleet, r, c, shipIndex);
 		showResult(result, fleet, shipIndex);
 
