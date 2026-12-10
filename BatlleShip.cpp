@@ -58,7 +58,7 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r, int c, int& shipIndex);
 void showResult(int result, Ship fleet[], int shipIndex);
 // for one player turn 
-void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[]);
+int playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[]);
 
 // point 5: sunk detection
 int findShip(Ship fleet[], int r, int c);
@@ -78,6 +78,9 @@ bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c);
 bool lineTarget(char shots[SIZE][SIZE], Computer & memory, int& r, int& c);
 bool reverseLine(Computer& memory);
 int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex);
+
+// point 8
+void displayStats(int pShots, int pHits, int cShots, int cHits);
 
 int main()
 {
@@ -147,17 +150,58 @@ int main()
 	placeComputerFleet(compMainGrid, compFleet);
 	cout << "All ships placed succesfully " << endl;
 	cout << "The computer has placed its fleet. Start firing!!!" << endl;
+	Computer memory;
+	compMemory(memory);
 
-	for (int i = 0; i < 10; i++) // fire at computer
+	// counters for statistics
+	int playerShots = 0, playerHits = 0;
+	int computerShots = 0, computerHits = 0;
+
+	bool playerTurn = true;
+
+	while (true)
 	{
-		displayGrids(mainGrid, fireGrid);
-		playerFire(compMainGrid, fireGrid, compFleet);
-	} 
+		if (playerTurn)
+		{
+			displayGrids(mainGrid, fireGrid);
+			int pres = playerFire(compMainGrid, fireGrid, compFleet);
+
+			playerShots++;
+			if (pres == HIT || pres == SUNK)
+				playerHits++;
+
+			if (allSunk(compFleet))
+			{
+				cout << "\nYou win! All computer ships are sunk." << endl;
+				break;
+			}
+		}
+		else
+		{
+			int r, c, idx;
+			int res = computerTurn(mainGrid, compFireGrid, fleet, memory, r, c, idx);
+
+			cout << "\nComputer fired at " << char('A' + r) << c + 1 << ": ";
+			showResult(res, fleet, idx);
+
+			computerShots++;
+			if (res == HIT || res == SUNK)
+				computerHits++;
+
+			if (allSunk(fleet))
+			{
+				cout << "\nComputer wins! All your ships are sunk." << endl;
+				break;
+			}
+		}
+		playerTurn = !playerTurn;
+	}
+
+	displayStats(playerShots, playerHits, computerShots, computerHits);
 
 	// reveal the computer's fleet at the end
 	cout << "\nComputer's fleet:\n";
 	displayGrids(compMainGrid, fireGrid);
-	displayFleet(compFleet);
 
 	return 0;
 }
@@ -500,7 +544,7 @@ void showResult(int result, Ship fleet[], int shipIndex)
 	case SUNK:     cout << "HIT! " << fleet[shipIndex].name << " has been sunk!" << endl; break;
 	}
 }
-void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
+int playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 {
 	int shipIndex = -1;
 	int result = 0;
@@ -544,6 +588,7 @@ void playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 
 		break;            // a real shot was fired, so the turn is over
 	}
+	return result;
 }
 
 // point 5 funtions: 
@@ -720,4 +765,25 @@ int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship 
 	}
 
 	return result;
+}
+
+//point 8:
+// it shows shots, hits and accuracy 
+void displayStats(int pShots, int pHits, int cShots, int cHits)
+{
+	double pAcc = 0.0;
+	double cAcc = 0.0;
+
+	if (pShots > 0)
+		pAcc = pHits * 100.0 / pShots;
+	if (cShots > 0)
+		cAcc = cHits * 100.0 / cShots;
+
+	cout << "\n========== GAME STATISTICS ==========\n";
+	cout << left << setw(12) << "" << setw(8) << "Shots" << setw(8) << "Hits" << "Accuracy\n";
+	cout << fixed << setprecision(1);
+	cout << left << setw(12) << "You" << setw(8) << pShots << setw(8) << pHits << pAcc << "%\n";
+	cout << left << setw(12) << "Computer" << setw(8) << cShots << setw(8) << cHits << cAcc << "%\n";
+	cout.unsetf(ios::fixed);
+	cout << right;
 }
