@@ -32,7 +32,7 @@ struct Computer
 	int direction_row;
 	int direction_col;
 	bool reversed;
-	int adjacentTarget;
+	int adjTarget;
 };
 
 enum ShotResult{ INVALID = -2, REPEATED = -1, MISS = 0, HIT = 1, SUNK = 2};
@@ -74,6 +74,10 @@ void compHuntShot(char  shots[SIZE][SIZE], int& r, int& c);
 void compMemory(Computer& memory);
 bool targetStatus(char shots[SIZE][SIZE], int r, int c);
 bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c);
+//part 4
+bool lineTarget(char shots[SIZE][SIZE], Computer & memory, int& r, int& c);
+bool reverseLine(Computer& memory);
+int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex);
 
 int main()
 {
@@ -148,7 +152,7 @@ int main()
 	{
 		displayGrids(mainGrid, fireGrid);
 		playerFire(compMainGrid, fireGrid, compFleet);
-	}
+	} 
 
 	// reveal the computer's fleet at the end
 	cout << "\nComputer's fleet:\n";
@@ -593,7 +597,7 @@ void compMemory(Computer& memory)
 	memory.direction_row = 0;
 	memory.direction_col = 0;
 	memory.reversed = false;
-	memory.adjacentTarget = 0;
+	memory.adjTarget = 0;
 }
 bool targetStatus(char shots[SIZE][SIZE], int r, int c)
 {
@@ -611,10 +615,10 @@ bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
 	int stepRow[4] = { -1, 1, 0, 0 };    // up, down, left, right
 	int stepCol[4] = { 0, 0, -1, 1 };
 
-	while (memory.adjacentTarget < 4)
+	while (memory.adjTarget < 4)
 	{
-		int i = memory.adjacentTarget;
-		memory.adjacentTarget++;
+		int i = memory.adjTarget;
+		memory.adjTarget++;
 
 		int nr = memory.first_row + stepRow[i];
 		int nc = memory.first_col + stepCol[i];
@@ -632,3 +636,88 @@ bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
 
 }
 
+bool lineTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
+{
+	int lr = memory.last_row + memory.direction_row;
+	int lc = memory.last_col + memory.direction_col;
+
+	if (targetStatus(shots, lr, lc))
+	{
+		r = lr;
+		c = lc;
+		return true;
+	}
+	return false;
+}
+
+bool reverseLine(Computer& memory)
+{
+	if (memory.reversed)
+		return false;
+	if (memory.direction_row == 0 && memory.direction_col == 0)
+		return false;
+	memory.direction_row = -memory.direction_row;
+	memory.direction_col = -memory.direction_col;
+	memory.last_row = memory.first_row;
+	memory.last_col = memory.first_col;
+	memory.reversed = true;
+	return true;
+
+}
+
+int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex)
+{
+	bool found = false;
+
+	if (!memory.target)
+	{
+		compHuntShot(compShots, r, c);
+		found = true;
+	}
+	else if (memory.direction == -1)
+	{
+		found = adjacentTarget(compShots, memory, r, c);
+	}
+	else
+	{
+		found = lineTarget(compShots, memory, r, c);
+		if (!found && reverseLine(memory))     // edge or miss
+			found = lineTarget(compShots, memory, r, c);
+	}
+
+	if (!found)
+	{
+		compMemory(memory);
+		compHuntShot(compShots, r, c);
+	}
+
+	int result = fireShot(playerBoard, compShots, playerFleet, r, c, shipIndex);
+
+	if (result == SUNK)
+	{
+		compMemory(memory);
+	}
+	else if (result == HIT)
+	{
+		if (!memory.target)
+		{
+			memory.target = true;
+			memory.first_row = r;
+			memory.first_col = c;
+			memory.adjTarget = 0;
+			memory.direction = -1;
+		}
+		else if (memory.direction == -1)
+		{
+			memory.direction = 1;      // direction of row and col set by adjacent target
+		}
+		memory.last_row = r;
+		memory.last_col = c;
+	}
+	else if (result == MISS && memory.target && memory.direction != -1)
+	{
+		reverseLine(memory);
+	}
+
+	return result;
+}
