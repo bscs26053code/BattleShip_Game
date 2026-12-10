@@ -35,6 +35,8 @@ struct Computer
 	int adjTarget;
 };
 
+const string SaveFile = "savegame.txt";
+
 enum ShotResult{ INVALID = -2, REPEATED = -1, MISS = 0, HIT = 1, SUNK = 2};
 // extra functions
 char makeCapital(char ch);
@@ -68,7 +70,6 @@ bool allSunk(Ship fleet[]);
 //PHASE 2
 //point 6 
 void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]);
-
 //point 7
 void compHuntShot(char  shots[SIZE][SIZE], int& r, int& c);
 void compMemory(Computer& memory);
@@ -78,9 +79,20 @@ bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c);
 bool lineTarget(char shots[SIZE][SIZE], Computer & memory, int& r, int& c);
 bool reverseLine(Computer& memory);
 int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex);
-
 // point 8
 void displayStats(int pShots, int pHits, int cShots, int cHits);
+//point 9: save and load
+void saveGrid(ofstream& out, char grid[SIZE][SIZE]);
+void loadGrid(ifstream& in, char grid[SIZE][SIZE]);
+void saveFleetData(ofstream& out, Ship fleet[num_ships]);
+void loadFleetData(ifstream& in, Ship fleet[num_ships]);
+void saveMemory(ofstream& out, const Computer& memory);
+void loadMemory(ifstream& in, Computer& memory);
+bool saveGame(string filename,char mainGrid[SIZE][SIZE],char fireGrid[SIZE][SIZE],char compMainGrid[SIZE][SIZE],char compFireGrid[SIZE][SIZE],Ship fleet[num_ships],Ship compFleet[num_ships],Computer& memory,int pShots,int pHits,int cShots,int cHits,bool playerTurn);
+bool loadGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],
+	char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],
+	Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory,
+	int& pShots, int& pHits, int& cShots, int& cHits, bool& playerTurn);
 
 int main()
 {
@@ -94,6 +106,9 @@ int main()
 	char compMainGrid[SIZE][SIZE];
 	char compFireGrid[SIZE][SIZE];
 	Ship compFleet[num_ships];
+	Computer memory;
+
+
 	for (int i = 0; i < SIZE; i++)
 	{
 		for (int j = 0; j < SIZE; j++)
@@ -106,14 +121,22 @@ int main()
 	}
 	createFleet(fleet);
 	createFleet(compFleet);
+	compMemory(memory);
+
+	// counters for statistics
+	int playerShots = 0, playerHits = 0;
+	int computerShots = 0, computerHits = 0;
+	bool playerTurn = true;
+	bool loaded = false;
 	int choice = 0;
 	bool place = false;
 	//player 1 (irha)	MENU
 	while (!place) {
-		cout << "How do you want to place ships !! " << endl;
-		cout << "1. Manually " << endl;
-		cout << "2. Randomly " << endl;
-		cout << "3.Load from File" << endl;
+		cout << "\nHow do you want to start?" << endl;
+		cout << "1. Place ships manually" << endl;
+		cout << "2. Place ships randomly" << endl;
+		cout << "3. Load ships from fleet.txt" << endl;
+		cout << "4. Load saved game" << endl;
 		cout << "Enter choice: ";
 		cin >> choice;
 
@@ -141,29 +164,51 @@ int main()
 			else
 				cout << "Try Again!" << endl;
 		}
+		else if (choice == 4)
+		{
+			if (loadGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid,fleet, compFleet, memory,playerShots, playerHits, computerShots, computerHits, playerTurn)){
+				cout << "Saved game loaded." << endl;
+				loaded = true;
+				place = true;
+			}
+			else
+			{
+				cout << "Could not load the saved game. Restart the program." << endl;
+				return 0;
+			}
+		}
 		else 
 		{
 			cout << "Please enter 1,2,3" << endl;
 		}
 	}
+	if(!loaded){
 		// COMPUTER placefleet which stays hidden
 	placeComputerFleet(compMainGrid, compFleet);
 	cout << "All ships placed succesfully " << endl;
 	cout << "The computer has placed its fleet. Start firing!!!" << endl;
-	Computer memory;
-	compMemory(memory);
+	}
 
-	// counters for statistics
-	int playerShots = 0, playerHits = 0;
-	int computerShots = 0, computerHits = 0;
-
-	bool playerTurn = true;
 
 	while (true)
 	{
 		if (playerTurn)
 		{
 			displayGrids(mainGrid, fireGrid);
+
+			cout << "Save and quit? (y = save, n = keep playing): ";
+			string answer;
+			cin >> answer;
+			cin.ignore(1000, '\n');
+
+			if (answer == "y" || answer == "Y")
+			{
+				if (saveGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid,fleet, compFleet, memory,playerShots, playerHits, computerShots, computerHits, playerTurn))
+					cout << "Game saved to " << SaveFile << ". See you next time!" << endl;
+				else
+					cout << "Could not save the game." << endl;
+				return 0;
+			}
 			int pres = playerFire(compMainGrid, fireGrid, compFleet);
 
 			playerShots++;
@@ -217,7 +262,7 @@ char makeCapital(char ch)
 // Function 1: Displaying Grids 
 void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE])
 {
-	cout << "\n      Your fleet                                    Shots fired\n";
+	cout << "\n      Your Fleet                                    Computer Fleet\n";
 
 	//column
 
@@ -590,7 +635,6 @@ int playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
 	}
 	return result;
 }
-
 // point 5 funtions: 
 int findShip(Ship fleet[], int r, int c) {
 		for (int i = 0; i < num_ships; i++)
@@ -614,13 +658,11 @@ bool allSunk(Ship fleet[]){
 		}
 		return true;
 	}
-
 // Point 6: computer places its 5 ships randomly, hidden from the player
 void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]) {
 	clearGrid(compGrid, compFleet);				// empty board, fresh ships
 	placeFleetRandomly(compGrid, compFleet);	// random valid placement
 }
-
 // point 7
 void compHuntShot(char  shots[SIZE][SIZE], int& r, int& c)
 {
@@ -654,7 +696,6 @@ bool targetStatus(char shots[SIZE][SIZE], int r, int c)
 
 	return true;
 }
-
 bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
 {
 	int stepRow[4] = { -1, 1, 0, 0 };    // up, down, left, right
@@ -680,7 +721,6 @@ bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
 	return false;       // will return false if no neighbour left
 
 }
-
 bool lineTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
 {
 	int lr = memory.last_row + memory.direction_row;
@@ -694,7 +734,6 @@ bool lineTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
 	}
 	return false;
 }
-
 bool reverseLine(Computer& memory)
 {
 	if (memory.reversed)
@@ -709,7 +748,6 @@ bool reverseLine(Computer& memory)
 	return true;
 
 }
-
 int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex)
 {
 	bool found = false;
@@ -766,7 +804,6 @@ int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship 
 
 	return result;
 }
-
 //point 8:
 // it shows shots, hits and accuracy 
 void displayStats(int pShots, int pHits, int cShots, int cHits)
@@ -786,4 +823,94 @@ void displayStats(int pShots, int pHits, int cShots, int cHits)
 	cout << left << setw(12) << "Computer" << setw(8) << cShots << setw(8) << cHits << cAcc << "%\n";
 	cout.unsetf(ios::fixed);
 	cout << right;
+}
+//point 9
+void saveGrid(ofstream& out, char grid[SIZE][SIZE]) {
+	for (int i = 0;i < SIZE;i++) {
+		for (int j = 0;j < SIZE;j++) {
+			out << grid[i][j] << ' ';
+		}
+		out << '\n';
+	}
+}
+void loadGrid(ifstream& in, char grid[SIZE][SIZE]) {
+	for (int i = 0;i < SIZE;i++) {
+		for(int j=0;j<SIZE;j++){
+			in >> grid[i][j];
+		}
+	}
+}
+void saveFleetData(ofstream& out, Ship fleet[num_ships]) {
+	for (int i = 0;i < num_ships;i++) {
+		out << fleet[i].hits << '\n';
+		for (int j = 0; j < 5; j++)
+			out << fleet[i].rows[j] << ' ' << fleet[i].cols[j] << '\n';
+	}
+}
+void loadFleetData(ifstream& in, Ship fleet[num_ships]) {
+	for (int i = 0;i < num_ships;i++) {
+		in >> fleet[i].hits;
+		for (int j = 0;j < 5;j++)
+			in >> fleet[i].rows[j] >> fleet[i].cols[j];
+	}
+}
+void saveMemory(ofstream& out, const Computer& memory) {
+	out << (memory.target ? 1 : 0) << ' '
+		<< memory.first_row << ' ' << memory.first_col << ' '
+		<< memory.last_row << ' ' << memory.last_col << ' '
+		<< memory.direction << ' '
+		<< memory.direction_row << ' ' << memory.direction_col << ' '
+		<< (memory.reversed ? 1 : 0) << ' '
+		<< memory.adjTarget << '\n';
+}
+void loadMemory(ifstream& in, Computer& memory) {
+	int target, reversed;
+	in >> target >> memory.first_row >> memory.first_col
+		>> memory.last_row >> memory.last_col
+		>> memory.direction
+		>> memory.direction_row >> memory.direction_col
+		>> reversed >> memory.adjTarget;
+	memory.target = (target == 1);
+	memory.reversed = (reversed == 1);
+}
+bool saveGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE], char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE], Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory, int pShots, int pHits, int cShots, int cHits, bool playerTurn) {
+	ofstream out(filename);
+	if (!out) {
+		cout << "File is not opened!!!!" << endl;
+		return false;
+	}
+	saveGrid(out, mainGrid);
+	saveGrid(out, fireGrid);
+	saveGrid(out, compMainGrid);
+	saveGrid(out, compFireGrid);
+	saveFleetData(out, fleet);
+	saveFleetData(out, compFleet);
+	saveMemory(out, memory);
+	out << pShots << ' ' << pHits << ' ' << cShots << ' ' << cHits << '\n';
+	out << (playerTurn ? 1 : 0) << endl;
+	out.close();
+	return true;
+
+}
+bool loadGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory,int& pShots, int& pHits, int& cShots, int& cHits, bool& playerTurn){
+	ifstream in(filename);
+	if (!in) {
+		cout << "File is not opened!!!!" << endl;
+		return false;
+	}
+	loadGrid(in, mainGrid);
+	loadGrid(in, fireGrid);
+	loadGrid(in, compMainGrid);
+	loadGrid(in, compFireGrid);
+	loadFleetData(in, fleet);
+	loadFleetData(in, compFleet);
+	loadMemory(in, memory);
+	in >> pShots >> pHits >> cShots >> cHits;
+
+	int turn;
+	in >> turn;
+	playerTurn = (turn == 1);
+	bool ok = !in.fail();
+	in.close();
+	return ok;
 }
