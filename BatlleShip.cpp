@@ -173,8 +173,6 @@ int main()
 		{
 			displayGrids(mainGrid, fireGrid);
 
-			string answer = readLine("Save and quit? (y/n): ");
-
 			if (askForSave("Save and Quit?? (y/n) :")){
 				if (saveGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid,fleet, compFleet, memory,playerShots, playerHits, computerShots, computerHits, playerTurn))
 					cout << "Game saved to " << SaveFile << ". See you next time!" << endl;
