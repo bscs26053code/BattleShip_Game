@@ -43,7 +43,7 @@ char makeCapital(char ch);
 bool readCell(string text, int& row, int& col);
 string readLine(string prompt);
 bool textToNumber(string text, int& number);
-
+bool askForSave(string prompt);
 
 // Shows the question and reads the whole line the player types
 string readLine(string prompt);
@@ -101,6 +101,13 @@ bool loadGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SI
 	char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],
 	Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory,
 	int& pShots, int& pHits, int& cShots, int& cHits, bool& playerTurn);
+// point 10: menu
+void initGame(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],
+	char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],
+	Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory);
+void showHelp();
+int mainMenu();
+bool choosePlacement(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]);
 
 int main()
 {
@@ -116,76 +123,41 @@ int main()
 	Ship compFleet[num_ships];
 	Computer memory;
 
-
-	for (int i = 0; i < SIZE; i++)
-	{
-		for (int j = 0; j < SIZE; j++)
-		{
-			mainGrid[i][j] = '~';
-			fireGrid[i][j] = '~';
-			compMainGrid[i][j] = '~';
-			compFireGrid[i][j] = '~';
-		}
-	}
-	createFleet(fleet);
-	createFleet(compFleet);
-	compMemory(memory);
+	initGame(mainGrid, fireGrid, compMainGrid, compFireGrid, fleet, compFleet, memory);
 
 	// counters for statistics
 	int playerShots = 0, playerHits = 0;
 	int computerShots = 0, computerHits = 0;
 	bool playerTurn = true;
 	bool loaded = false;
-	int choice = 0;
-	bool place = false;
-	//player 1 (irha)	MENU
-	while (!place) {
-		cout << "\nHow do you want to start?" << endl;
-		cout << "1. Place ships manually" << endl;
-		cout << "2. Place ships randomly" << endl;
-		cout << "3. Load ships from fleet.txt" << endl;
-		cout << "4. Load saved game" << endl;
+	bool started = false;
 
-		string text = readLine("Enter choice: ");
-		if (!textToNumber(text, choice))
-		{
-			cout << "Invalid Choice!" << endl;
-			continue;		// show the menu again
+	while (!started){
+		int choice = mainMenu();
+		if (choice == 1){
+			if (choosePlacement(mainGrid, fireGrid, fleet))
+				started = true;
 		}
-		
-		if (choice == 1) 
-		{
-			placeFleetmanually(mainGrid, fireGrid, fleet);
-			place = true;
-		}
-		else if (choice == 2) 
-		{
-			placeFleetRandomly(mainGrid, fleet);
-			place = true;
-		}
-		else if (choice == 3) 
-		{
-			if (loadFleet(mainGrid, fleet, "fleet.txt"))
-				place = true;
-			else
-				cout << "Try Again!" << endl;
-		}
-		else if (choice == 4)
-		{
+		else if (choice == 2){
 			if (loadGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid,fleet, compFleet, memory,playerShots, playerHits, computerShots, computerHits, playerTurn)){
 				cout << "Saved game loaded." << endl;
 				loaded = true;
-				place = true;
+				started = true;
 			}
-			else
-			{
-				cout << "Could not load the saved game. Restart the program." << endl;
-				return 0;
+			else{
+				// a failed load can leave half-filled data, so start clean
+				cout << "Could not load the saved game." << endl;
+				initGame(mainGrid, fireGrid, compMainGrid, compFireGrid, fleet, compFleet, memory);
+				playerShots = playerHits = computerShots = computerHits = 0;
+				playerTurn = true;
 			}
 		}
-		else 
-		{
-			cout << "Please enter 1,2,3" << endl;
+		else if (choice == 3){
+			showHelp();
+		}
+		else{
+			cout << "Goodbye!" << endl;
+			return 0;
 		}
 	}
 	if(!loaded){
@@ -195,7 +167,6 @@ int main()
 	cout << "The computer has placed its fleet. Start firing!!!" << endl;
 	}
 
-
 	while (true)
 	{
 		if (playerTurn)
@@ -204,8 +175,7 @@ int main()
 
 			string answer = readLine("Save and quit? (y/n): ");
 
-			if (answer == "y" || answer == "Y")
-			{
+			if (askForSave("Save and Quit?? (y/n) :")){
 				if (saveGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid,fleet, compFleet, memory,playerShots, playerHits, computerShots, computerHits, playerTurn))
 					cout << "Game saved to " << SaveFile << ". See you next time!" << endl;
 				else
@@ -218,14 +188,12 @@ int main()
 			if (pres == HIT || pres == SUNK)
 				playerHits++;
 
-			if (allSunk(compFleet))
-			{
+			if (allSunk(compFleet)){
 				cout << "\nYou win! All computer ships are sunk." << endl;
 				break;
 			}
 		}
-		else
-		{
+		else{
 			int r, c, idx;
 			int res = computerTurn(mainGrid, compFireGrid, fleet, memory, r, c, idx);
 
@@ -236,8 +204,7 @@ int main()
 			if (res == HIT || res == SUNK)
 				computerHits++;
 
-			if (allSunk(fleet))
-			{
+			if (allSunk(fleet)){
 				cout << "\nComputer wins! All your ships are sunk." << endl;
 				break;
 			}
@@ -312,6 +279,28 @@ bool readCell(string text, int& row, int& col){ // Gives back the row and column
 	col = number - 1;		// 1 becomes 0, 10 becomes 9
 	return true;
 }
+bool askForSave(string prompt){// keeps asking until the player types y or n 
+
+	while (true)
+	{
+		string text = readLine(prompt);
+
+		string cleaned = "";    		// remove spaces and make capital
+		for (int i = 0; i < text.length(); i++)
+		{
+			if (text[i] != ' ')
+				cleaned = cleaned + makeCapital(text[i]);
+		}
+
+		if (cleaned == "Y" || cleaned == "YES")
+			return true;
+		if (cleaned == "N" || cleaned == "NO")
+			return false;
+
+		cout << "Invalid answer! Please type y or n." << endl;
+	}
+}
+
 
 // Function 1: Displaying Grids 
 void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE])
@@ -949,3 +938,77 @@ bool loadGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SI
 	in.close();
 	return ok;
 }
+//point 10
+void initGame(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],	char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory){
+	for (int i = 0; i < SIZE; i++)
+		for (int j = 0; j < SIZE; j++)
+		{
+			mainGrid[i][j] = '~';
+			fireGrid[i][j] = '~';
+			compMainGrid[i][j] = '~';
+			compFireGrid[i][j] = '~';
+		}
+	createFleet(fleet);
+	createFleet(compFleet);
+	compMemory(memory);
+}
+void showHelp()
+{
+	cout << "\n========== HELP ==========\n";
+	cout << "Goal: sink all 5 enemy ships before the computer sinks yours.\n";
+	cout << "Ships: Carrier(5) Battleship(4) Rocket(3) Submarine(3) Destroyer(2)\n";
+	cout << "Placing: give a row letter (A-J), column (1-10) and direction (H or V).\n";
+	cout << "Firing: type a cell like B7. You can type it in small or capital letters.\n";
+	cout << "Symbols: ~ water, O miss, X hit, letters are your ships.\n";
+	cout << "Saving: before each of your turns you can save and quit.\n";
+	cout << "==========================\n";
+}
+int mainMenu(){
+	int choice = 0;
+	while (true)
+	{
+		cout << "\n===== BATTLESHIP =====" << endl;
+		cout << "1. New game" << endl;
+		cout << "2. Load saved game" << endl;
+		cout << "3. Help" << endl;
+		cout << "4. Quit" << endl;
+
+		string text = readLine("Enter choice (1-4): ");
+		if (textToNumber(text, choice) && choice >= 1 && choice <= 4)
+			return choice;
+		cout << "Invalid choice! Please enter a number from 1 to 4." << endl;
+	}
+}
+bool choosePlacement(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]){
+	int choice = 0;
+	while (true)
+	{
+		cout << "How do you want to place your ships?" << endl;
+		cout << "1. Place ships manually" << endl;
+		cout << "2. Place ships randomly" << endl;
+		cout << "3. Load ships from fleet.txt" << endl;
+		cout << "4. Back to main menu" << endl;
+
+		string text = readLine("Enter choice (1-4): ");
+		if (!textToNumber(text, choice) || choice < 1 || choice > 4) {
+			cout << "Invalid choice! Please enter a number from 1 to 4." << endl;
+			continue;
+		}
+		if (choice == 1) {
+			placeFleetmanually(mainGrid, fireGrid, fleet);
+			return true;
+		}
+		else if (choice == 2) {
+			placeFleetRandomly(mainGrid, fleet);
+			return true;
+		}
+		else if (choice == 3) {
+			if (loadFleet(mainGrid, fleet, "fleet.txt"))
+				return true;
+			cout << "Try again!" << endl;
+		}
+		else
+			return false;
+	}
+}
+
