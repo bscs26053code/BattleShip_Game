@@ -8,7 +8,7 @@
 
 using namespace std;
 
-const int SIZE = 10;
+const int BOARD_SIZE = 10;
 const int num_ships = 5;
 
 struct Ship {
@@ -37,6 +37,9 @@ struct Computer
 
 const string SaveFile = "savegame.txt";
 
+//color
+string colorCell(char ch);
+
 enum ShotResult{ INVALID = -2, REPEATED = -1, MISS = 0, HIT = 1, SUNK = 2};
 // extra functions
 char makeCapital(char ch);
@@ -50,25 +53,25 @@ string readLine(string prompt);
 
 //PHASE 1
 //point 1 
-void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE]);
+void displayGrids(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE]);
 //point 2 
 void createFleet(Ship fleet[num_ships]);
 void displayFleet(Ship fleet[num_ships]);
 //point 3 (	A part)
-bool canPlace(char mainGrids[SIZE][SIZE], int rows, int col, int length, char dir);
-void placeShip(char mainGrids[SIZE][SIZE], Ship& ship, int rows, int col, char dir);
-void placeFleetmanually(char mainGrids[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]);
+bool canPlace(char mainGrids[BOARD_SIZE][BOARD_SIZE], int rows, int col, int length, char dir);
+void placeShip(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship& ship, int rows, int col, char dir);
+void placeFleetmanually(char mainGrids[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]);
 //point 3 (B part)
-void placeFleetRandomly(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]);
+void placeFleetRandomly(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]);
 //point 3( C part)
-void clearGrid(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]);
-bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filename);
+void clearGrid(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]);
+bool loadFleet(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships], string filename);
 
 // POINT 4:   FIRE 
-int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r, int c, int& shipIndex);
+int fireShot(char board[BOARD_SIZE][BOARD_SIZE], char shots[BOARD_SIZE][BOARD_SIZE], Ship fleet[], int r, int c, int& shipIndex);
 void showResult(int result, Ship fleet[], int shipIndex);
 // for one player turn 
-int playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[]);
+int playerFire(char board[BOARD_SIZE][BOARD_SIZE], char shots[BOARD_SIZE][BOARD_SIZE], Ship fleet[]);
 
 // point 5: sunk detection
 int findShip(Ship fleet[], int r, int c);
@@ -77,49 +80,50 @@ bool allSunk(Ship fleet[]);
 
 //PHASE 2
 //point 6 
-void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]);
+void placeComputerFleet(char compGrid[BOARD_SIZE][BOARD_SIZE], Ship compFleet[num_ships]);
 //point 7
-void compHuntShot(char  shots[SIZE][SIZE], int& r, int& c);
+void compHuntShot(char  shots[BOARD_SIZE][BOARD_SIZE], int& r, int& c);
 void compMemory(Computer& memory);
-bool targetStatus(char shots[SIZE][SIZE], int r, int c);
-bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c);
+bool targetStatus(char shots[BOARD_SIZE][BOARD_SIZE], int r, int c);
+bool adjacentTarget(char shots[BOARD_SIZE][BOARD_SIZE], Computer& memory, int& r, int& c);
 //part 4
-bool lineTarget(char shots[SIZE][SIZE], Computer & memory, int& r, int& c);
+bool lineTarget(char shots[BOARD_SIZE][BOARD_SIZE], Computer & memory, int& r, int& c);
 bool reverseLine(Computer& memory);
-int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex);
+int computerTurn(char playerBoard[BOARD_SIZE][BOARD_SIZE], char compShots[BOARD_SIZE][BOARD_SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex);
 // point 8
 void displayStats(int pShots, int pHits, int cShots, int cHits);
 //point 9: save and load
-void saveGrid(ofstream& out, char grid[SIZE][SIZE]);
-void loadGrid(ifstream& in, char grid[SIZE][SIZE]);
+void saveGrid(ofstream& out, char grid[BOARD_SIZE][BOARD_SIZE]);
+void loadGrid(ifstream& in, char grid[BOARD_SIZE][BOARD_SIZE]);
 void saveFleetData(ofstream& out, Ship fleet[num_ships]);
 void loadFleetData(ifstream& in, Ship fleet[num_ships]);
 void saveMemory(ofstream& out, const Computer& memory);
 void loadMemory(ifstream& in, Computer& memory);
-bool saveGame(string filename,char mainGrid[SIZE][SIZE],char fireGrid[SIZE][SIZE],char compMainGrid[SIZE][SIZE],char compFireGrid[SIZE][SIZE],Ship fleet[num_ships],Ship compFleet[num_ships],Computer& memory,int pShots,int pHits,int cShots,int cHits,bool playerTurn);
-bool loadGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],
-	char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],
+bool saveGame(string filename,char mainGrid[BOARD_SIZE][BOARD_SIZE],char fireGrid[BOARD_SIZE][BOARD_SIZE],char compMainGrid[BOARD_SIZE][BOARD_SIZE],char compFireGrid[BOARD_SIZE][BOARD_SIZE],Ship fleet[num_ships],Ship compFleet[num_ships],Computer& memory,int pShots,int pHits,int cShots,int cHits,bool playerTurn);
+bool loadGame(string filename, char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE],
+	char compMainGrid[BOARD_SIZE][BOARD_SIZE], char compFireGrid[BOARD_SIZE][BOARD_SIZE],
 	Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory,
 	int& pShots, int& pHits, int& cShots, int& cHits, bool& playerTurn);
 // point 10: menu
-void initGame(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],
-	char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],
+void initGame(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE],
+	char compMainGrid[BOARD_SIZE][BOARD_SIZE], char compFireGrid[BOARD_SIZE][BOARD_SIZE],
 	Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory);
 void showHelp();
 int mainMenu();
-bool choosePlacement(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]);
+bool choosePlacement(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]);
 
 int main()
 {
+	system("");
 	srand(time(0));
 	//player1(irha)
-	char mainGrid[SIZE][SIZE];
-	char fireGrid[SIZE][SIZE];
+	char mainGrid[BOARD_SIZE][BOARD_SIZE];
+	char fireGrid[BOARD_SIZE][BOARD_SIZE];
 	Ship fleet[num_ships];
 
 	//player computer
-	char compMainGrid[SIZE][SIZE];
-	char compFireGrid[SIZE][SIZE];
+	char compMainGrid[BOARD_SIZE][BOARD_SIZE];
+	char compFireGrid[BOARD_SIZE][BOARD_SIZE];
 	Ship compFleet[num_ships];
 	Computer memory;
 
@@ -219,6 +223,30 @@ int main()
 	return 0;
 }
 
+//BONUS: color:
+string colorCell(char ch)
+{
+	string bg, fg;
+	if (ch == '~')
+	{   
+		bg = "\033[44m";  fg = "\033[97m"; //blue
+	}
+	else if (ch == 'X')
+	
+	{  
+		bg = "\033[41m";  fg = "\033[97m";  //red
+	}
+	else if (ch == 'O')
+	{  
+		bg = "\033[104m"; fg = "\033[30m"; //light blue
+	}
+	else 
+	{   
+		bg = "\033[48;5;223m"; fg = "\033[30m";    // beige 
+	}
+	return bg + fg + " " + ch + " " + "\033[0m";
+}
+
 // extra functions definition
 char makeCapital(char ch)
 {
@@ -301,21 +329,21 @@ bool askForSave(string prompt){// keeps asking until the player types y or n
 
 
 // Function 1: Displaying Grids 
-void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE])
+void displayGrids(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE])
 {
 	cout << "\n      Your Fleet                                    Computer Fleet\n";
 
 	//column
 
 	cout << "   ";
-	for (int i = 1; i <= SIZE; i++)
+	for (int i = 1; i <= BOARD_SIZE; i++)
 	{
 		cout << setw(4) << i;
 	}
 
 	cout << "      ";
 
-	for (int i = 1; i <= SIZE; i++)
+	for (int i = 1; i <= BOARD_SIZE; i++)
 	{
 		cout << setw(4) << i;
 	}
@@ -323,28 +351,28 @@ void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE])
 
 	//Top borders
 	cout << "   ";
-	for (int i = 0; i < SIZE; i++)
+	for (int i = 0; i < BOARD_SIZE; i++)
 	{
 		cout << " ---";
 	}
 	cout << "    ";
 
 	cout << "   ";
-	for (int i = 0; i < SIZE; i++)
+	for (int i = 0; i < BOARD_SIZE; i++)
 	{
 		cout << " ---";
 	}
 	cout << endl;
 
 	//rows
-	for (int i = 0; i < SIZE; i++)
+	for (int i = 0; i < BOARD_SIZE; i++)
 	{
 
 		cout << " " << char('A' + i) << " ";
 
-		for (int j = 0; j < SIZE; j++)
+		for (int j = 0; j < BOARD_SIZE; j++)
 		{
-			cout << "| " << mainGrid[i][j] << " ";
+			cout << "|" << colorCell(mainGrid[i][j]);
 		}
 		cout << "|";
 
@@ -352,18 +380,18 @@ void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE])
 		cout << "   ";
 		cout << " " << char('A' + i) << " ";
 
-		for (int j = 0; j < SIZE; j++)
+		for (int j = 0; j < BOARD_SIZE; j++)
 		{
-			cout << "| " << fireGrid[i][j] << " ";
+			cout << "|" << colorCell(fireGrid[i][j]);
 		}
 		cout << "|";
 		cout << endl;
 
 		// Lines b/w rows
-		if (i < SIZE - 1)
+		if (i < BOARD_SIZE - 1)
 		{
 			cout << "   ";
-			for (int j = 0; j < SIZE; j++)
+			for (int j = 0; j < BOARD_SIZE; j++)
 			{
 				cout << "|---";
 			}
@@ -371,7 +399,7 @@ void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE])
 			cout << "   ";
 			cout << "   ";
 
-			for (int j = 0; j < SIZE; j++)
+			for (int j = 0; j < BOARD_SIZE; j++)
 			{
 				cout << "|---";
 			}
@@ -381,12 +409,12 @@ void displayGrids(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE])
 
 	//Bottom
 	cout << "   ";
-	for (int i = 0; i < SIZE;i++)
+	for (int i = 0; i < BOARD_SIZE;i++)
 	{
 		cout << " ---";
 	}
 	cout << "       ";
-	for (int i = 0; i < SIZE; i++)
+	for (int i = 0; i < BOARD_SIZE; i++)
 
 		cout << " ---";
 
@@ -421,7 +449,7 @@ void displayFleet(Ship fleet[num_ships]) {
 	cout << right;
 }
 // Function 3 : Ship Placement with validation 
-bool canPlace(char mainGrids[SIZE][SIZE], int rows, int col, int length, char dir) {
+bool canPlace(char mainGrids[BOARD_SIZE][BOARD_SIZE], int rows, int col, int length, char dir) {
 	for (int i = 0;i < length;i++) {
 		int r = rows;
 		int c = col;
@@ -432,7 +460,7 @@ bool canPlace(char mainGrids[SIZE][SIZE], int rows, int col, int length, char di
 		else
 			r = rows + i;	// going down
 
-		if (r >= SIZE || c >= SIZE)			//checks wether it is inside the box
+		if (r >= BOARD_SIZE || c >= BOARD_SIZE)			//checks wether it is inside the box
 			return false;
 
 		if (mainGrids[r][c] != '~')			//checks box is empty
@@ -440,7 +468,7 @@ bool canPlace(char mainGrids[SIZE][SIZE], int rows, int col, int length, char di
 	}
 	return true;
 }
-void placeShip(char mainGrids[SIZE][SIZE], Ship& ship, int rows, int col, char dir) {
+void placeShip(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship& ship, int rows, int col, char dir) {
 	for (int i = 0;i < ship.length;i++) {
 		int r = rows;
 		int c = col;
@@ -455,20 +483,21 @@ void placeShip(char mainGrids[SIZE][SIZE], Ship& ship, int rows, int col, char d
 		ship.cols[i] = c;
 	}
 }
-void placeFleetmanually(char mainGrids[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]) {
+void placeFleetmanually(char mainGrids[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]) {
 	for (int i = 0;i < num_ships;i++) {
 		bool place = false;
 		while (!place) {
 			displayGrids(mainGrids, fireGrid);
-			cout << "Place your " << fleet[i].name << " (" << fleet[i].length << " boxes \n";
+			cout << "Place your " << fleet[i].name << " (" << fleet[i].length << " boxes)\n";
 			char rowlet;int colnum;char direction;
 			cout << "Enter Row Letter (A to J): ";cin >> rowlet;
 			cout << "Enter Column Number (1 to 10): ";cin >> colnum;
 			cout << "Enter Direction (H or V): ";cin >> direction;
 
-			if (cin.fail()) {
-				cin.clear();
-				cin.ignore(1000, '\n');
+			bool inputFailed = cin.fail();   
+			cin.clear();                    
+			cin.ignore(1000, '\n');        
+			if (inputFailed) {
 				cout << "INVALID !!!, try again..\n ";
 				continue;
 			}
@@ -503,13 +532,13 @@ void placeFleetmanually(char mainGrids[SIZE][SIZE], char fireGrid[SIZE][SIZE], S
 	}
 }
 // B part function 3
-void placeFleetRandomly(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]) {
+void placeFleetRandomly(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]) {
 	for (int i = 0;i < num_ships;i++) {
 		bool place = false;
 
 		while (!place) {
-			int rows = rand() % SIZE;
-			int col = rand() % SIZE;
+			int rows = rand() % BOARD_SIZE;
+			int col = rand() % BOARD_SIZE;
 			char dir;
 
 			if (rand() % 2 == 0)
@@ -526,13 +555,13 @@ void placeFleetRandomly(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]) {
 	}
 }
 // c part of function 3
-void clearGrid(char mainGrids[SIZE][SIZE], Ship fleet[num_ships]) {
-	for (int i = 0;i < SIZE;i++)
-		for (int j = 0;j < SIZE;j++)
+void clearGrid(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]) {
+	for (int i = 0;i < BOARD_SIZE;i++)
+		for (int j = 0;j < BOARD_SIZE;j++)
 			mainGrids[i][j] = '~';			// clear all the grid entries again to water mark
 	createFleet(fleet);
 }
-bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filename) {
+bool loadFleet(char mainGrids[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships], string filename) {
 	ifstream file(filename);
 	if (!file) {
 		cout << "FILE is not opened YET!!! " << endl;
@@ -586,10 +615,10 @@ bool loadFleet(char mainGrids[SIZE][SIZE], Ship fleet[num_ships], string filenam
 }
 
 //point 4: fire shot 
-int fireShot(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[], int r, int c, int& shipIndex)
+int fireShot(char board[BOARD_SIZE][BOARD_SIZE], char shots[BOARD_SIZE][BOARD_SIZE], Ship fleet[], int r, int c, int& shipIndex)
 {
 	shipIndex = -1;
-	if (r < 0 || r >= SIZE || c < 0 || c >= SIZE)
+	if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE)
 		return INVALID;
 
 	if (shots[r][c] != '~')
@@ -630,7 +659,7 @@ void showResult(int result, Ship fleet[], int shipIndex)
 	case SUNK:     cout << "HIT! " << fleet[shipIndex].name << " has been sunk!" << endl; break;
 	}
 }
-int playerFire(char board[SIZE][SIZE], char shots[SIZE][SIZE], Ship fleet[])
+int playerFire(char board[BOARD_SIZE][BOARD_SIZE], char shots[BOARD_SIZE][BOARD_SIZE], Ship fleet[])
 {
 	int shipIndex = -1;
 	int result = 0;
@@ -681,17 +710,17 @@ bool allSunk(Ship fleet[]){
 		return true;
 	}
 // Point 6: computer places its 5 ships randomly, hidden from the player
-void placeComputerFleet(char compGrid[SIZE][SIZE], Ship compFleet[num_ships]) {
+void placeComputerFleet(char compGrid[BOARD_SIZE][BOARD_SIZE], Ship compFleet[num_ships]) {
 	clearGrid(compGrid, compFleet);				// empty board, fresh ships
 	placeFleetRandomly(compGrid, compFleet);	// random valid placement
 }
 // point 7
-void compHuntShot(char  shots[SIZE][SIZE], int& r, int& c)
+void compHuntShot(char  shots[BOARD_SIZE][BOARD_SIZE], int& r, int& c)
 {
 	do
 	{
-		r = rand() % SIZE;
-		c = rand() % SIZE;
+		r = rand() % BOARD_SIZE;
+		c = rand() % BOARD_SIZE;
 	} while (shots[r][c] != '~');
 }
 //stores the memory 
@@ -708,9 +737,9 @@ void compMemory(Computer& memory)
 	memory.reversed = false;
 	memory.adjTarget = 0;
 }
-bool targetStatus(char shots[SIZE][SIZE], int r, int c)
+bool targetStatus(char shots[BOARD_SIZE][BOARD_SIZE], int r, int c)
 {
-	if (r < 0 || r >= SIZE || c < 0 || c >= SIZE)
+	if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE)
 		return false;
 
 	if (shots[r][c] != '~')
@@ -718,7 +747,7 @@ bool targetStatus(char shots[SIZE][SIZE], int r, int c)
 
 	return true;
 }
-bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
+bool adjacentTarget(char shots[BOARD_SIZE][BOARD_SIZE], Computer& memory, int& r, int& c)
 {
 	int stepRow[4] = { -1, 1, 0, 0 };    // up, down, left, right
 	int stepCol[4] = { 0, 0, -1, 1 };
@@ -743,7 +772,7 @@ bool adjacentTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
 	return false;       // will return false if no neighbour left
 
 }
-bool lineTarget(char shots[SIZE][SIZE], Computer& memory, int& r, int& c)
+bool lineTarget(char shots[BOARD_SIZE][BOARD_SIZE], Computer& memory, int& r, int& c)
 {
 	int lr = memory.last_row + memory.direction_row;
 	int lc = memory.last_col + memory.direction_col;
@@ -770,7 +799,7 @@ bool reverseLine(Computer& memory)
 	return true;
 
 }
-int computerTurn(char playerBoard[SIZE][SIZE], char compShots[SIZE][SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex)
+int computerTurn(char playerBoard[BOARD_SIZE][BOARD_SIZE], char compShots[BOARD_SIZE][BOARD_SIZE], Ship playerFleet[], Computer& memory, int& r, int& c, int& shipIndex)
 {
 	bool found = false;
 
@@ -847,17 +876,17 @@ void displayStats(int pShots, int pHits, int cShots, int cHits)
 	cout << right;
 }
 //point 9
-void saveGrid(ofstream& out, char grid[SIZE][SIZE]) {
-	for (int i = 0;i < SIZE;i++) {
-		for (int j = 0;j < SIZE;j++) {
+void saveGrid(ofstream& out, char grid[BOARD_SIZE][BOARD_SIZE]) {
+	for (int i = 0;i < BOARD_SIZE;i++) {
+		for (int j = 0;j < BOARD_SIZE;j++) {
 			out << grid[i][j] << ' ';
 		}
 		out << '\n';
 	}
 }
-void loadGrid(ifstream& in, char grid[SIZE][SIZE]) {
-	for (int i = 0;i < SIZE;i++) {
-		for(int j=0;j<SIZE;j++){
+void loadGrid(ifstream& in, char grid[BOARD_SIZE][BOARD_SIZE]) {
+	for (int i = 0;i < BOARD_SIZE;i++) {
+		for(int j=0;j<BOARD_SIZE;j++){
 			in >> grid[i][j];
 		}
 	}
@@ -895,7 +924,7 @@ void loadMemory(ifstream& in, Computer& memory) {
 	memory.target = (target == 1);
 	memory.reversed = (reversed == 1);
 }
-bool saveGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE], char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE], Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory, int pShots, int pHits, int cShots, int cHits, bool playerTurn) {
+bool saveGame(string filename, char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE], char compMainGrid[BOARD_SIZE][BOARD_SIZE], char compFireGrid[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory, int pShots, int pHits, int cShots, int cHits, bool playerTurn) {
 	ofstream out(filename);
 	if (!out) {
 		cout << "File is not opened!!!!" << endl;
@@ -914,7 +943,7 @@ bool saveGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SI
 	return true;
 
 }
-bool loadGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory,int& pShots, int& pHits, int& cShots, int& cHits, bool& playerTurn){
+bool loadGame(string filename, char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE],char compMainGrid[BOARD_SIZE][BOARD_SIZE], char compFireGrid[BOARD_SIZE][BOARD_SIZE],Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory,int& pShots, int& pHits, int& cShots, int& cHits, bool& playerTurn){
 	ifstream in(filename);
 	if (!in) {
 		cout << "File is not opened!!!!" << endl;
@@ -937,9 +966,9 @@ bool loadGame(string filename, char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SI
 	return ok;
 }
 //point 10
-void initGame(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE],	char compMainGrid[SIZE][SIZE], char compFireGrid[SIZE][SIZE],Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory){
-	for (int i = 0; i < SIZE; i++)
-		for (int j = 0; j < SIZE; j++)
+void initGame(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE],	char compMainGrid[BOARD_SIZE][BOARD_SIZE], char compFireGrid[BOARD_SIZE][BOARD_SIZE],Ship fleet[num_ships], Ship compFleet[num_ships], Computer& memory){
+	for (int i = 0; i < BOARD_SIZE; i++)
+		for (int j = 0; j < BOARD_SIZE; j++)
 		{
 			mainGrid[i][j] = '~';
 			fireGrid[i][j] = '~';
@@ -977,7 +1006,7 @@ int mainMenu(){
 		cout << "Invalid choice! Please enter a number from 1 to 4." << endl;
 	}
 }
-bool choosePlacement(char mainGrid[SIZE][SIZE], char fireGrid[SIZE][SIZE], Ship fleet[num_ships]){
+bool choosePlacement(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_SIZE][BOARD_SIZE], Ship fleet[num_ships]){
 	int choice = 0;
 	while (true)
 	{
