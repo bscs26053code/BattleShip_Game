@@ -115,6 +115,7 @@ bool choosePlacement(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_
 int main()
 {
 	system("");
+	system("cls");
 	srand(time(0));
 	//player1(irha)
 	char mainGrid[BOARD_SIZE][BOARD_SIZE];
@@ -171,45 +172,56 @@ int main()
 	cout << "The computer has placed its fleet. Start firing!!!" << endl;
 	}
 
+	displayGrids(mainGrid, fireGrid);
 	while (true)
 	{
 		if (playerTurn)
 		{
-			displayGrids(mainGrid, fireGrid);
+			cout << "\n--- YOUR TURN ---\n";
 
-			if (askForSave("Save and Quit?? (y/n) :")){
-				if (saveGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid,fleet, compFleet, memory,playerShots, playerHits, computerShots, computerHits, playerTurn))
+			if (askForSave("Save and Quit?? (y/n) :")) {
+				if (saveGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid, fleet, compFleet, memory, playerShots, playerHits, computerShots, computerHits, playerTurn))
 					cout << "Game saved to " << SaveFile << ". See you next time!" << endl;
 				else
 					cout << "Could not save the game." << endl;
 				return 0;
 			}
+
 			int pres = playerFire(compMainGrid, fireGrid, compFleet);
 
 			playerShots++;
 			if (pres == HIT || pres == SUNK)
 				playerHits++;
 
-			if (allSunk(compFleet)){
+			displayGrids(mainGrid, fireGrid);        
+
+			if (allSunk(compFleet)) {
 				cout << "\nYou win! All computer ships are sunk." << endl;
 				break;
 			}
+			readLine("\nPress Enter for the computer's turn...");
 		}
-		else{
+		else {
+			cout << "\n--- COMPUTER'S TURN ---\n";
+
 			int r, c, idx;
 			int res = computerTurn(mainGrid, compFireGrid, fleet, memory, r, c, idx);
 
 			cout << "\nComputer fired at " << char('A' + r) << c + 1 << ": ";
+			cout << "Computer fired at " << char('A' + r) << c + 1 << ": ";
 			showResult(res, fleet, idx);
 
 			computerShots++;
 			if (res == HIT || res == SUNK)
 				computerHits++;
 
-			if (allSunk(fleet)){
-				cout << "\nComputer wins! All your ships are sunk." << endl;
+			displayGrids(mainGrid, fireGrid);         
+
+			if (allSunk(fleet)) {
+				cout << "Computer wins! All your ships are sunk." << endl;
 				break;
 			}
+			readLine("Press Enter to continue to your turn...");
 		}
 		playerTurn = !playerTurn;
 	}
@@ -1038,4 +1050,3 @@ bool choosePlacement(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_
 			return false;
 	}
 }
-
