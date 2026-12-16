@@ -35,6 +35,7 @@ struct Computer
 	int adjTarget;
 };
 
+const bool TURN_HIT = true;
 const string SaveFile = "savegame.txt";
 
 //color
@@ -189,18 +190,25 @@ int main()
 			int pres = playerFire(compMainGrid, fireGrid, compFleet);
 
 			playerShots++;
-			if (pres == HIT || pres == SUNK)
+			bool playerHit = (pres == HIT || pres == SUNK);
+			if (playerHit)
 				playerHits++;
 
-			displayGrids(mainGrid, fireGrid);        
+			displayGrids(mainGrid, fireGrid);
 
 			if (allSunk(compFleet)) {
 				cout << "\nYou win! All computer ships are sunk." << endl;
 				break;
 			}
+
+			if (playerHit && TURN_HIT) {
+				cout << "Hit! You get another turn!" << endl;
+				continue;                  // anither turn
+			}
 			readLine("\nPress Enter for the computer's turn...");
 		}
-		else {
+		else
+		{
 			cout << "\n--- COMPUTER'S TURN ---\n";
 
 			int r, c, idx;
@@ -210,19 +218,26 @@ int main()
 			showResult(res, fleet, idx);
 
 			computerShots++;
-			if (res == HIT || res == SUNK)
+			bool compHit = (res == HIT || res == SUNK);
+			if (compHit)
 				computerHits++;
 
-			displayGrids(mainGrid, fireGrid);         
+			displayGrids(mainGrid, fireGrid);
 
 			if (allSunk(fleet)) {
 				cout << "Computer wins! All your ships are sunk." << endl;
 				break;
 			}
+
+			if (compHit && TURN_HIT) {
+				readLine("The computer hit your ship, so it fires again. Press Enter...");
+				continue;                
+			}
 			readLine("Press Enter to continue to your turn...");
 		}
-		playerTurn = !playerTurn;
+		playerTurn = !playerTurn;  //for other player turn
 	}
+
 
 	displayStats(playerShots, playerHits, computerShots, computerHits);
 
