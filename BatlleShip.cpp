@@ -746,11 +746,13 @@ void placeComputerFleet(char compGrid[BOARD_SIZE][BOARD_SIZE], Ship compFleet[nu
 // point 7
 void compHuntShot(char  shots[BOARD_SIZE][BOARD_SIZE], int& r, int& c)
 {
+	int tries = 0;
 	do
 	{
 		r = rand() % BOARD_SIZE;
 		c = rand() % BOARD_SIZE;
-	} while (shots[r][c] != '~');
+		tries++;
+	} while (shots[r][c] != '~' || ((r + c) % 2 != 0 && tries < 200));
 }
 //stores the memory 
 void compMemory(Computer& memory)
