@@ -114,7 +114,6 @@ bool choosePlacement(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_
 
 int main()
 {
-	system("");
 	system("cls");
 	srand(time(0));
 	//player1(irha)
@@ -207,7 +206,6 @@ int main()
 			int r, c, idx;
 			int res = computerTurn(mainGrid, compFireGrid, fleet, memory, r, c, idx);
 
-			cout << "\nComputer fired at " << char('A' + r) << c + 1 << ": ";
 			cout << "Computer fired at " << char('A' + r) << c + 1 << ": ";
 			showResult(res, fleet, idx);
 
@@ -250,7 +248,7 @@ string colorCell(char ch)
 	}
 	else if (ch == 'O')
 	{  
-		bg = "\033[104m"; fg = "\033[30m"; //light blue
+		bg = "\033[48;5;250m"; fg = "\033[30m";   // miss: light grey
 	}
 	else 
 	{   
@@ -258,7 +256,7 @@ string colorCell(char ch)
 	}
 	return bg + fg + " " + ch + " " + "\033[0m";
 }
-
+ 
 // extra functions definition
 char makeCapital(char ch)
 {
