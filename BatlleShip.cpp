@@ -41,6 +41,9 @@ const string SaveFile = "savegame.txt";
 //color
 string colorCell(char ch);
 
+//ships counter 
+int shipsLeft(Ship fleet[]);
+
 enum ShotResult{ INVALID = -2, REPEATED = -1, MISS = 0, HIT = 1, SUNK = 2};
 // extra functions
 char makeCapital(char ch);
@@ -177,7 +180,8 @@ int main()
 	{
 		if (playerTurn)
 		{
-			cout << "\n--- YOUR TURN ---\n";
+			cout << "--- YOUR TURN ---"<<endl;
+			cout << "Ships left -> You: " << shipsLeft(fleet) << "   Computer: " << shipsLeft(compFleet) << endl;
 
 			if (askForSave("Save and Quit?? (y/n) :")) {
 				if (saveGame(SaveFile, mainGrid, fireGrid, compMainGrid, compFireGrid, fleet, compFleet, memory, playerShots, playerHits, computerShots, computerHits, playerTurn))
@@ -1062,4 +1066,14 @@ bool choosePlacement(char mainGrid[BOARD_SIZE][BOARD_SIZE], char fireGrid[BOARD_
 		else
 			return false;
 	}
+}
+
+// Counts the ships that are not sunk yet
+int shipsLeft(Ship fleet[])
+{
+	int count = 0;
+	for (int i = 0; i < num_ships; i++)
+		if (!sunkShip(fleet[i]))
+			count++;
+	return count;
 }
